@@ -5,7 +5,7 @@ import './auth.css'
 export {ProfileMenu,useAuth}
 
 export function AuthGate({children,logo}){
-  return <AuthProvider appName="Kingflix" appPath={import.meta.env.BASE_URL}><SessionGate logo={logo}>{children}</SessionGate></AuthProvider>
+  return <AuthProvider sessionCheck="startup" appName="Kingflix" appPath={import.meta.env.BASE_URL}><SessionGate logo={logo}>{children}</SessionGate></AuthProvider>
 }
 
 function SessionGate({children,logo}){
@@ -37,6 +37,7 @@ function SessionGate({children,logo}){
 
 // The API derives the action and consumes KingAuth's proof once before writing.
 export function useConfirmedFetch(){
+  const {getToken}=useAuth()
   const [challenge,setChallenge]=useState(null)
   const pending=useRef(null)
   useEffect(()=>()=>{pending.current?.reject(new Error('Password verification was cancelled.'));pending.current=null},[])
@@ -48,7 +49,8 @@ export function useConfirmedFetch(){
     if(data.code!=='REAUTHENTICATION_REQUIRED'||typeof data.action!=='string')return response
     if(pending.current)throw new Error('Finish the current password confirmation first.')
     const proof=await new Promise((resolve,reject)=>{pending.current={resolve,reject};setChallenge(data.action)})
-    const headers=new Headers(options.headers);headers.set('X-Reauthentication-Proof',proof)
+    const credential=getToken();if(!credential)throw new Error('Sign in to confirm your password.')
+    const headers=new Headers(options.headers);headers.set('Authorization',`Bearer ${credential}`);headers.set('X-Reauthentication-Proof',proof)
     return fetch(url,{...options,headers})
   }
   const confirmation=challenge?<PasswordConfirmation action={challenge} finish={finish}/>:null

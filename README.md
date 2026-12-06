@@ -84,3 +84,23 @@ node --env-file=.env scripts/import-b2-movie.mjs media-imports/sonic-the-hedgeho
 
 The birthday screen plays the licensed `movies/specials/happy-birthday/happy-birthday.mp4` asset through the authenticated B2 delivery route.
 Its multi-color celebration combines [tsParticles Confetti](https://confetti.js.org/) effects inspired by School Pride and Snow with [tsParticles Ribbons](https://ribbons.js.org/).
+
+## Remembered sign-in and API authentication
+
+The King Auth sign-in form offers remembered sessions for up to three years.
+The SDK owns browser credential storage. Apps check the session at startup, not
+on every focus event. Normal API calls obtain cached short-lived access passes
+with `getAccessToken()`; the SDK renews them on demand without resubmitting a
+password. API backends verify signatures locally and reuse their signing-key caches.
+Explicit password-confirmation flows remain centrally verified.
+
+Access passes last at most 30 minutes and never outlive the remembered session.
+Revocation may therefore take up to 30 minutes to reach an API. Logout clears the
+current browser credential; expiry, revocation, or cleared browser storage can
+require another sign-in. Renewal does not extend the fixed three-year deadline.
+Keep frontend and backend token modes aligned when deploying. No opaque-session
+fallback is allowed for normal API requests.
+
+Current GitHub Pages / workers.dev URLs retain SDK-managed browser storage.
+Moving long-term credentials to HttpOnly cookies requires a same-site hosting
+change and is not part of this rollout.
